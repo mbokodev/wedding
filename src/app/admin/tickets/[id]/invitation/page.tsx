@@ -16,7 +16,7 @@ export const metadata: Metadata = {
 export default async function TicketInvitationPage({
   params,
 }: PageProps<"/admin/tickets/[id]/invitation">) {
-  const user = await requireUser(["SUPER_ADMIN", "ADMIN"]);
+  const user = await requireUser(["SUPER_ADMIN", "ADMIN", "USER"]);
 
   const { id } = await params;
   const ticket = await db.ticket.findUnique({
@@ -125,12 +125,12 @@ export default async function TicketInvitationPage({
               />
             </svg>
           </a>
-          <Link
+          {user.role !== "USER" && <Link
             href={`/admin/tickets/${ticket.id}`}
             className="inline-flex items-center gap-2 border border-cocoa/25 px-5 py-3 text-xs uppercase tracking-[0.2em] text-cocoa transition-colors hover:border-cocoa hover:bg-cocoa hover:text-ivory"
           >
             Modifier
-          </Link>
+          </Link>}
         </div>
       </div>
     </div>

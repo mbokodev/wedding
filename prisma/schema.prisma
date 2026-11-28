@@ -18,6 +18,7 @@ datasource db {
 enum Role {
   SUPER_ADMIN
   ADMIN
+  USER
   CHECK_IN_AGENT
 }
 
@@ -33,6 +34,13 @@ model User {
   /// null = sans objet (CHECK_IN_AGENT) ou illimité (SUPER_ADMIN).
   quota        Int?
   isActive     Boolean @default(true)
+
+  /// ADMIN ayant attribué une partie de son quota à ce USER.
+  parentId String?
+  parent User? @relation("UserDelegation", fields: [parentId], references: [id], onDelete: Restrict)
+  delegates User[] @relation("UserDelegation")
+
+  @@index([parentId])
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt

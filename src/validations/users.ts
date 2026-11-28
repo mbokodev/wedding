@@ -7,11 +7,11 @@ import { userEmailFromName } from "@/lib/user-email";
  *
  * Règles métier :
  * - email OU téléphone requis (au moins un des deux)
- * - quota requis (>= 0) pour un ADMIN, sans objet pour les autres rôles
+ * - quota requis (>= 0) pour un ADMIN ou USER, sans objet pour les autres rôles
  * - mot de passe requis à la création, optionnel en modification
  */
 
-const ROLES = ["SUPER_ADMIN", "ADMIN", "CHECK_IN_AGENT"] as const;
+const ROLES = ["SUPER_ADMIN", "ADMIN", "USER", "CHECK_IN_AGENT"] as const;
 
 const baseFields = {
   fullName: z
@@ -96,11 +96,11 @@ export function normalizeUserInput(
     return { error: "Renseignez au moins un email ou un numéro de téléphone." };
   }
 
-  // Quota : uniquement pour les ADMIN
+  // Quota : pour les ADMIN et USER
   let quota: number | null = null;
-  if (values.role === "ADMIN") {
+  if (values.role === "ADMIN" || values.role === "USER") {
     if (values.quota === "") {
-      return { error: "Le quota est requis pour un admin." };
+      return { error: "Le quota est requis pour ce compte." };
     }
     const parsed = Number(values.quota);
     if (!Number.isInteger(parsed) || parsed < 0 || parsed > 100000) {

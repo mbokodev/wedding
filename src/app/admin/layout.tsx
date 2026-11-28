@@ -16,14 +16,14 @@ export const metadata: Metadata = {
  * le layout gère l'en-tête et la navigation selon le rôle.
  */
 export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
-  const user = await requireUser(["SUPER_ADMIN", "ADMIN"]);
+  const user = await requireUser(["SUPER_ADMIN", "ADMIN", "USER"]);
 
   const items: AdminNavItem[] = [
-    { href: "/admin", label: "Tableau de bord" },
+    ...(user.role !== "USER" ? [{ href: "/admin", label: "Tableau de bord" }] : []),
     { href: "/admin/tickets", label: "Billets" },
+    ...(user.role !== "USER" ? [{ href: "/admin/users", label: "Utilisateurs" }] : []),
     ...(user.role === "SUPER_ADMIN"
       ? [
-          { href: "/admin/users", label: "Utilisateurs" },
           { href: "/admin/settings", label: "Paramètres" },
         ]
       : []),
@@ -36,7 +36,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           <Link href="/admin" className="admin-brand">Ange & Cédric<span>Les coulisses du grand jour</span></Link>
           <div className="admin-account">
             <span className="admin-avatar" aria-hidden="true">{user.fullName.charAt(0)}</span>
-            <div><strong>{user.fullName}</strong><span>{user.role === "SUPER_ADMIN" ? "Super administrateur" : "Administrateur"}</span></div>
+            <div><strong>{user.fullName}</strong><span>{user.role === "SUPER_ADMIN" ? "Super administrateur" : user.role === "USER" ? "Utilisateur" : "Administrateur"}</span></div>
             <LogoutButton className="admin-logout" />
           </div>
         </div>

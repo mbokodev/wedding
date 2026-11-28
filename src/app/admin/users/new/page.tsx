@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { requireUser } from "@/server/auth/guards";
 import { createUser } from "@/features/users/actions";
+import { getQuotaUsedBy } from "@/server/queries/stats";
 import { UserForm } from "@/features/users/user-form";
 
 export const metadata: Metadata = {
@@ -9,7 +10,8 @@ export const metadata: Metadata = {
 };
 
 export default async function NewUserPage() {
-  await requireUser(["SUPER_ADMIN"]);
+  const currentUser = await requireUser(["SUPER_ADMIN", "ADMIN"]);
+  const available = currentUser.role === "ADMIN" ? Math.max(0, (currentUser.quota ?? 0) - await getQuotaUsedBy(currentUser.id)) : undefined;
 
   return (
     <div className="space-y-8">
@@ -27,12 +29,14 @@ export default async function NewUserPage() {
 
       <UserForm
         mode="create"
+        restrictedRole={currentUser.role === "ADMIN" ? "USER" : undefined}
+        quotaMax={available}
         action={createUser}
         defaults={{
           fullName: "",
           email: "",
           phone: "",
-          role: "ADMIN",
+          role: currentUser.role === "ADMIN" ? "USER" : "ADMIN",
           quota: "",
         }}
       />

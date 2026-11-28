@@ -1,0 +1,4 @@
+ALTER TYPE "Role" ADD VALUE 'USER';
+ALTER TABLE "User" ADD COLUMN "parentId" TEXT;
+CREATE INDEX "User_parentId_idx" ON "User"("parentId");
+ALTER TABLE "User" ADD CONSTRAINT "User_parentId_fkey" FOREIGN KEY ("parentId") REFERENCES "User"("id") ON DELETE RESTRICT ON UPDATE CASCADE;

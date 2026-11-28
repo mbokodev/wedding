@@ -10,7 +10,7 @@ export const metadata: Metadata = {
 };
 
 export default async function NewTicketPage() {
-  const user = await requireUser(["SUPER_ADMIN", "ADMIN"]);
+  const user = await requireUser(["SUPER_ADMIN", "ADMIN", "USER"]);
 
   const quotaUsed = user.quota !== null ? await getQuotaUsedBy(user.id) : 0;
   const quotaRemaining = user.quota !== null ? user.quota - quotaUsed : null;

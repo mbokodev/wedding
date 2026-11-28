@@ -17,7 +17,7 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
 };
 
 export default async function TicketsPage() {
-  const user = await requireUser(["SUPER_ADMIN", "ADMIN"]);
+  const user = await requireUser(["SUPER_ADMIN", "ADMIN", "USER"]);
 
   // SUPER_ADMIN voit tous les billets, ADMIN voit uniquement les siens
   const isSuperAdmin = user.role === "SUPER_ADMIN";
@@ -80,7 +80,7 @@ export default async function TicketsPage() {
             <tbody>
               {tickets.map((ticket) => {
                 const status = STATUS_LABELS[ticket.status];
-                const canModify =
+                const canModify = user.role !== "USER" &&
                   ticket.status !== "CHECKED_IN" &&
                   (isSuperAdmin || ticket.createdById === user.id);
 
@@ -158,8 +158,7 @@ export default async function TicketsPage() {
       )}
 
       <p className="text-xs font-light text-cocoa-light">
-        Les billets scannés ne peuvent plus être modifiés. L&rsquo;annulation
-        libère le quota correspondant.
+        {user.role === "USER" ? "Vous pouvez créer et télécharger vos billets. Pour toute correction, contactez le super administrateur." : "Les billets scannés ne peuvent plus être modifiés. L’annulation libère le quota correspondant."}
       </p>
     </div>
   );

@@ -14,13 +14,15 @@ export const metadata: Metadata = {
 export default async function EditUserPage({
   params,
 }: PageProps<"/admin/users/[id]">) {
-  await requireUser(["SUPER_ADMIN"]);
+  const currentUser = await requireUser(["SUPER_ADMIN", "ADMIN"]);
 
   const { id } = await params;
   const user = await db.user.findUnique({
     where: { id },
     select: {
       id: true,
+      parentId: true,
+      _count: { select: { delegates: true } },
       fullName: true,
       email: true,
       phone: true,
@@ -29,9 +31,10 @@ export default async function EditUserPage({
       isActive: true,
     },
   });
-  if (!user) notFound();
+  if (!user || (currentUser.role === "ADMIN" && (user.parentId !== currentUser.id || user.role !== "USER"))) notFound();
+  const available = currentUser.role === "ADMIN" ? Math.max(0, (currentUser.quota ?? 0) - await getQuotaUsedBy(currentUser.id)) + (user.quota ?? 0) : undefined;
 
-  const quotaUsed = user.role === "ADMIN" ? await getQuotaUsedBy(user.id) : 0;
+  const quotaUsed = (user.role === "ADMIN" || user.role === "USER") ? await getQuotaUsedBy(user.id) : 0;
 
   return (
     <div className="space-y-8">
@@ -54,6 +57,8 @@ export default async function EditUserPage({
 
       <UserForm
         mode="edit"
+        restrictedRole={currentUser.role === "ADMIN" ? "USER" : (user.parentId || user._count.delegates > 0) ? user.role : undefined}
+        quotaMax={available}
         action={updateUser.bind(null, user.id)}
         quotaUsed={quotaUsed}
         defaults={{

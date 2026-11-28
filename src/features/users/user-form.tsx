@@ -10,6 +10,7 @@ const initialState: UserActionState = { error: null };
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: "Super admin",
   ADMIN: "Admin (peut inviter)",
+  USER: "Utilisateur (création de billets)",
   CHECK_IN_AGENT: "Agent check-in",
 };
 
@@ -35,11 +36,15 @@ export function UserForm({
   defaults,
   mode,
   quotaUsed = 0,
+  restrictedRole,
+  quotaMax,
 }: {
   action: (state: UserActionState, formData: FormData) => Promise<UserActionState>;
   defaults: UserFormDefaults;
   mode: "create" | "edit";
   quotaUsed?: number;
+  restrictedRole?: string;
+  quotaMax?: number;
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
   const [role, setRole] = useState(defaults.role);
@@ -102,6 +107,7 @@ export function UserForm({
         connexion.
       </p>}
 
+      {quotaMax !== undefined && <p className="text-sm text-cocoa-light">Vous pouvez attribuer jusqu’à {quotaMax} places. Toute augmentation est déduite de votre quota ; toute réduction vous restitue les places inutilisées. Un billet couple compte pour 2 places.</p>}
       <div className="grid gap-5 sm:grid-cols-2">
         <div>
           <label htmlFor="role" className={labelClass}>
@@ -115,14 +121,14 @@ export function UserForm({
             onChange={(e) => setRole(e.target.value)}
             className={inputClass}
           >
-            {Object.entries(ROLE_LABELS).map(([value, label]) => (
+            {Object.entries(ROLE_LABELS).filter(([value]) => !restrictedRole || value === restrictedRole).map(([value, label]) => (
               <option key={value} value={value}>
                 {label}
               </option>
             ))}
           </select>
         </div>
-        {role === "ADMIN" && (
+        {(role === "ADMIN" || role === "USER") && (
           <div>
             <label htmlFor="quota" className={labelClass}>
               Quota (personnes)
@@ -132,7 +138,7 @@ export function UserForm({
               name="quota"
               type="number"
               min={quotaUsed}
-              max={100000}
+              max={quotaMax ?? 100000}
               step={1}
               required
               defaultValue={defaults.quota}

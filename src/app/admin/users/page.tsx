@@ -13,14 +13,16 @@ export const metadata: Metadata = {
 const ROLE_LABELS: Record<string, string> = {
   SUPER_ADMIN: "Super admin",
   ADMIN: "Admin",
+  USER: "Utilisateur",
   CHECK_IN_AGENT: "Agent check-in",
 };
 
 export default async function UsersPage() {
-  const currentUser = await requireUser(["SUPER_ADMIN"]);
+  const currentUser = await requireUser(["SUPER_ADMIN", "ADMIN"]);
 
   const [users, usage] = await Promise.all([
     db.user.findMany({
+      where: currentUser.role === "ADMIN" ? { parentId: currentUser.id } : {},
       orderBy: [{ role: "asc" }, { fullName: "asc" }],
       select: {
         id: true,
@@ -30,6 +32,7 @@ export default async function UsersPage() {
         role: true,
         quota: true,
         isActive: true,
+        parent: { select: { fullName: true } },
       },
     }),
     getQuotaUsageByUser(),
@@ -47,6 +50,7 @@ export default async function UsersPage() {
         </Link>
       </div>
 
+      {currentUser.role === "ADMIN" && <p className="text-sm text-cocoa-light">Les places attribuées à vos utilisateurs sont déduites de votre quota. Désactiver un compte ne restitue pas ses places ; réduisez son quota pour récupérer les places inutilisées.</p>}
       <div className="overflow-x-auto border border-cocoa/10 bg-white">
         <table className="w-full min-w-[720px] text-left text-sm">
           <thead>
@@ -54,6 +58,7 @@ export default async function UsersPage() {
               <th className="px-5 py-4 font-medium">Nom</th>
               <th className="px-5 py-4 font-medium">Identifiants</th>
               <th className="px-5 py-4 font-medium">Rôle</th>
+              {currentUser.role === "SUPER_ADMIN" && <th className="px-5 py-4 font-medium">ADMIN responsable</th>}
               <th className="px-5 py-4 font-medium">Quota</th>
               <th className="px-5 py-4 font-medium">Statut</th>
               <th className="px-5 py-4 text-right font-medium">Actions</th>
@@ -86,8 +91,9 @@ export default async function UsersPage() {
                   <td className="px-5 py-4 text-cocoa-light">
                     {ROLE_LABELS[user.role]}
                   </td>
+                  {currentUser.role === "SUPER_ADMIN" && <td className="px-5 py-4 text-cocoa-light">{user.parent?.fullName ?? "—"}</td>}
                   <td className="px-5 py-4 tabular-nums text-cocoa-light">
-                    {user.role === "ADMIN" ? (
+                    {(user.role === "ADMIN" || user.role === "USER") ? (
                       <span
                         className={
                           user.quota !== null && used > user.quota

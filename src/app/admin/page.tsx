@@ -159,7 +159,15 @@ async function AdminDashboard({
   userId: string;
   quota: number | null;
 }) {
-  const used = await getQuotaUsedBy(userId);
+  const [used, delegates, usage] = await Promise.all([
+    getQuotaUsedBy(userId),
+    db.user.findMany({
+      where: { parentId: userId, role: "USER" },
+      orderBy: { fullName: "asc" },
+      select: { id: true, fullName: true, quota: true, isActive: true },
+    }),
+    getQuotaUsageByUser(),
+  ]);
   const total = quota ?? 0;
   const remaining = total - used;
 
@@ -198,6 +206,39 @@ async function AdminDashboard({
         Retrouvez vos invitations, téléchargez les billets et partagez-les avec vos proches.
         {" "}<Link href="/admin/tickets" className="underline underline-offset-4">Gérer mes billets →</Link>
       </p>
+      <section className="admin-quota-panel" aria-labelledby="delegated-users-title">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <h2 id="delegated-users-title" className="font-serif text-2xl text-cocoa">Mes utilisateurs</h2>
+          <Link href="/admin/users/new" className="admin-primary">+ Ajouter un utilisateur</Link>
+        </div>
+        <p className="mt-3 text-sm text-cocoa-light">
+          {delegates.reduce((sum, delegate) => sum + (delegate.quota ?? 0), 0)} places attribuées à vos utilisateurs, déjà déduites de votre quota personnel. Un billet couple compte pour 2 places.
+        </p>
+        {delegates.length === 0 ? (
+          <p className="mt-5 text-sm text-cocoa-light">Vous n’avez pas encore attribué de places à un utilisateur.</p>
+        ) : (
+          <ul className="mt-5 grid gap-4 sm:grid-cols-2">
+            {delegates.map(delegate => {
+              const allocated = delegate.quota ?? 0;
+              const consumed = usage.get(delegate.id) ?? 0;
+              return (
+                <li key={delegate.id} className="admin-quota-card">
+                  <div className="flex items-center justify-between gap-3">
+                    <h3 className="font-serif text-xl text-cocoa">{delegate.fullName}</h3>
+                    <span className={delegate.isActive ? "text-sm text-sage-dark" : "text-sm text-red-700"}>{delegate.isActive ? "Actif" : "Désactivé"}</span>
+                  </div>
+                  <dl className="my-4 grid grid-cols-3 gap-3 text-sm text-cocoa-light">
+                    <div><dt>Attribuées</dt><dd className="mt-1 text-xl text-cocoa">{allocated}</dd></div>
+                    <div><dt>Utilisées</dt><dd className="mt-1 text-xl text-cocoa">{consumed}</dd></div>
+                    <div><dt>Restantes</dt><dd className="mt-1 text-xl text-cocoa">{allocated - consumed}</dd></div>
+                  </dl>
+                  <Link href={`/admin/users/${delegate.id}`} className="text-sm text-gold-dark underline underline-offset-4">Gérer l’utilisateur et son quota →</Link>
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </section>
     </div>
   );
 }

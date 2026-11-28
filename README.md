@@ -57,3 +57,11 @@ pnpm dev
 
 Vérifications : `pnpm lint`, `pnpm typecheck`, `pnpm build`. Le build utilise Webpack. Les polices sont hébergées dans le projet avec leurs licences : aucun téléchargement Google Fonts n’est nécessaire au build.
 Le Dockerfile reste disponible pour un hébergement Node autonome.
+
+### Délégation de places
+
+Un ADMIN peut créer des comptes USER et leur attribuer une partie de son quota disponible. Le quota compte les personnes (un billet couple = 2 places). Un USER peut créer, consulter et télécharger ses propres billets ; il ne peut pas les modifier, les annuler, gérer les utilisateurs ou accéder au contrôle des entrées.
+
+L’ADMIN peut ajuster le quota de ses USER : une augmentation lui retire des places, une réduction lui restitue les places inutilisées. Les places déjà invitées ne peuvent pas être récupérées. Désactiver un compte ne restitue pas automatiquement son quota. Le super administrateur conserve la gestion globale.
+
+Test d’intégration avec le serveur local lancé et les migrations appliquées : `pnpm exec tsx scripts/test-user-delegation.mts`. Le test refuse une base distante, crée ses propres comptes temporaires et les supprime à la fin.

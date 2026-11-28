@@ -5,7 +5,7 @@ import type { Role } from "@/generated/prisma/enums";
 
 /** Page d'accueil de chaque rôle après connexion. */
 export function homeForRole(role: Role): string {
-  return role === "CHECK_IN_AGENT" ? "/check-in" : "/admin";
+  return role === "CHECK_IN_AGENT" ? "/check-in" : role === "USER" ? "/admin/tickets" : "/admin";
 }
 
 /**
