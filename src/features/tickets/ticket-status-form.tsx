@@ -6,7 +6,7 @@ import type { TicketActionState } from "@/features/tickets/actions";
 const initialState: TicketActionState = { error: null };
 
 /**
- * Bouton annuler/réactiver un billet.
+ * Bouton supprimer/réactiver un billet.
  */
 export function TicketStatusForm({
   action,
@@ -14,20 +14,20 @@ export function TicketStatusForm({
   guestName,
 }: {
   action: (state: TicketActionState, formData: FormData) => Promise<TicketActionState>;
-  actionType: "cancel" | "reactivate";
+  actionType: "delete" | "reactivate";
   guestName: string;
 }) {
   const [state, formAction, pending] = useActionState(action, initialState);
 
-  const isCancel = actionType === "cancel";
+  const isDelete = actionType === "delete";
 
   return (
     <form
       action={formAction}
       onSubmit={(e) => {
         if (
-          isCancel &&
-          !window.confirm(`Annuler le billet de ${guestName} ? Le quota sera libéré.`)
+          isDelete &&
+          !window.confirm(`Supprimer définitivement le billet de ${guestName} ? Le lien et le QR code ne seront plus valides. Les places seront libérées.`)
         ) {
           e.preventDefault();
         }
@@ -38,12 +38,12 @@ export function TicketStatusForm({
         type="submit"
         disabled={pending}
         className={
-          isCancel
+          isDelete
             ? "text-xs uppercase tracking-[0.15em] text-red-800 underline-offset-4 hover:underline disabled:opacity-50"
             : "text-xs uppercase tracking-[0.15em] text-sage-dark underline-offset-4 hover:underline disabled:opacity-50"
         }
       >
-        {pending ? "…" : isCancel ? "Annuler" : "Réactiver"}
+        {pending ? "…" : isDelete ? "Supprimer" : "Réactiver"}
       </button>
       {state.error && (
         <span className="ml-2 text-xs text-red-800">{state.error}</span>

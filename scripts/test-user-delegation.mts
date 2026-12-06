@@ -20,7 +20,7 @@ async function session(id:string) {
 async function get(path:string,cookie:string) {return fetch('http://localhost:3000'+path,{headers:{cookie},redirect:'manual'});}
 function decode(s:string) {return s.replace(/&quot;/g,'"').replace(/&#x27;/g,"'").replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>');}
 function payload(html:string,values:Record<string,string>) {
- const form = (html.match(/<form\b[\s\S]*?<\/form>/g)||[]).find(f=>f.includes('name="fullName"')||f.includes('name="guestName"'));
+ const form = (html.match(/<form\b[\s\S]*?<\/form>/g)||[]).find(f=>f.includes('name="fullName"')||f.includes('name="guestName"')||f.includes('Supprimer'));
  assert(form,'Form found');
  const data=new FormData();
  for(const input of form.match(/<input\b[^>]*>/g)||[]) {
@@ -86,6 +86,18 @@ try {
  const ticketEdit=await (await get(`/admin/tickets/${ticket.id}`,superadmin.cookie)).text();
  await post(`/admin/tickets/${ticket.id}`,cookie,ticketEdit,{guestName:'Forbidden change',guestCount:'1'});
  assert.equal((await db.ticket.findUniqueOrThrow({where:{id:ticket.id}})).guestCount,2);
+ // Delete own ticket, reject deletion after scan, and hide the button.
+ const deletable=await db.ticket.create({data:{reference:prefix+'delete',token:prefix+'delete',guestName:'Test suppression',guestCount:1,createdById:admin.user.id}});
+ const deleteHtml=await (await get('/admin/tickets',admin.cookie)).text();
+ assert(deleteHtml.includes('Supprimer'));
+ await db.ticket.update({where:{id:deletable.id},data:{status:'CHECKED_IN'}});
+ await post('/admin/tickets',admin.cookie,deleteHtml,{});
+ assert(await db.ticket.findUnique({where:{id:deletable.id}}),'Scanned ticket must remain');
+ const scannedHtml=await (await get('/admin/tickets',admin.cookie)).text();
+ assert(!scannedHtml.includes('>Supprimer</'));
+ await db.ticket.update({where:{id:deletable.id},data:{status:'ACTIVE'}});
+ await post('/admin/tickets',admin.cookie,deleteHtml,{});
+ assert.equal(await db.ticket.findUnique({where:{id:deletable.id}}),null);
  console.log('PASS: delegation, quota deduction, escalation denied, USER routes/actions blocked, couple accounting, quota exhaustion, ownership, concurrent allocations and minimum quota.');
 } finally {
  // Include any fixtures created just before a failed assertion.

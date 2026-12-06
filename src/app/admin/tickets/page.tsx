@@ -3,7 +3,7 @@ import Link from "next/link";
 import { requireUser } from "@/server/auth/guards";
 import { db } from "@/server/db";
 import { getQuotaUsedBy } from "@/server/queries/stats";
-import { cancelTicket, reactivateTicket } from "@/features/tickets/actions";
+import { deleteTicket, reactivateTicket } from "@/features/tickets/actions";
 import { TicketStatusForm } from "@/features/tickets/ticket-status-form";
 
 export const metadata: Metadata = {
@@ -128,12 +128,14 @@ export default async function TicketsPage() {
                             >
                               Modifier
                             </Link>
-                            <TicketStatusForm
-                              action={cancelTicket.bind(null, ticket.id)}
-                              actionType="cancel"
-                              guestName={ticket.guestName}
-                            />
                           </>
+                        )}
+                        {canModify && !ticket.checkIn && (
+                          <TicketStatusForm
+                            action={deleteTicket.bind(null, ticket.id)}
+                            actionType="delete"
+                            guestName={ticket.guestName}
+                          />
                         )}
                         {canModify && ticket.status === "CANCELLED" && (
                           <TicketStatusForm
@@ -158,7 +160,7 @@ export default async function TicketsPage() {
       )}
 
       <p className="text-xs font-light text-cocoa-light">
-        {user.role === "USER" ? "Vous pouvez créer et télécharger vos billets. Pour toute correction, contactez le super administrateur." : "Les billets scannés ne peuvent plus être modifiés. L’annulation libère le quota correspondant."}
+        {user.role === "USER" ? "Vous pouvez créer et télécharger vos billets. Pour toute correction, contactez le super administrateur." : "Les billets scannés ne peuvent plus être modifiés. La suppression est définitive et libère les places correspondantes."}
       </p>
     </div>
   );

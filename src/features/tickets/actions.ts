@@ -164,8 +164,8 @@ export async function updateTicket(
   redirect("/admin/tickets");
 }
 
-/** Annulation d'un billet (propriétaire ou SUPER_ADMIN). */
-export async function cancelTicket(
+/** Suppression d'un billet (propriétaire ou SUPER_ADMIN). */
+export async function deleteTicket(
   ticketId: string,
   _prevState: TicketActionState,
   _formData: FormData
@@ -175,28 +175,21 @@ export async function cancelTicket(
   const result = await quotaTransaction(async db => {
     const ticket = await db.ticket.findUnique({
       where: { id: ticketId },
-      select: { id: true, status: true, createdById: true },
+      select: { id: true, status: true, createdById: true, checkIn: { select: { id: true } } },
     });
 
     if (!ticket) return { error: "Billet introuvable." };
 
     const isOwner = ticket.createdById === user.id;
     if (!isOwner && user.role !== "SUPER_ADMIN") {
-      return { error: "Vous ne pouvez pas annuler ce billet." };
+      return { error: "Vous ne pouvez pas supprimer ce billet." };
     }
 
-    if (ticket.status === "CHECKED_IN") {
-      return { error: "Ce billet a déjà été scanné et ne peut plus être annulé." };
+    if (ticket.status === "CHECKED_IN" || ticket.checkIn) {
+      return { error: "Ce billet a déjà été scanné et ne peut plus être supprimé." };
     }
 
-    if (ticket.status === "CANCELLED") {
-      return { error: "Ce billet est déjà annulé." };
-    }
-
-    await db.ticket.update({
-      where: { id: ticketId },
-      data: { status: "CANCELLED" },
-    });
+    await db.ticket.delete({ where: { id: ticketId } });
 
     return { error: null };
   });
