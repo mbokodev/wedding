@@ -42,6 +42,10 @@ export default async function TicketInvitationPage({
 
   const invitationUrl = `${wedding.meta.siteUrl}/invitation/${ticket.token}`;
   const qrDataUrl = await generateQrDataUrl(invitationUrl);
+  const guestFilename = ticket.guestName
+    .normalize("NFC")
+    .replace(/[^\p{L}\p{N}]+/gu, "-")
+    .replace(/^-+|-+$/g, "") || "invite";
 
   return (
     <div className="space-y-8">
@@ -69,7 +73,7 @@ export default async function TicketInvitationPage({
       {/* Aperçu du billet */}
       <div className="flex justify-center">
         <div className="w-full max-w-[720px]">
-          <DownloadableInvitation filename={`billet-${ticket.reference}.png`}>
+          <DownloadableInvitation filename={`billet-${guestFilename}-${ticket.reference}.png`}>
             <InvitationCard
               guestName={ticket.guestName}
               guestCount={ticket.guestCount}

@@ -16,8 +16,12 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
   CANCELLED: { label: "Annulé", className: "text-red-700" },
 };
 
-export default async function TicketsPage() {
+export default async function TicketsPage({ searchParams }: PageProps<"/admin/tickets">) {
   const user = await requireUser(["SUPER_ADMIN", "ADMIN", "USER"]);
+  const requestedSort = (await searchParams).sort;
+  const sort = requestedSort === "az" || requestedSort === "created_at_asc"
+    ? requestedSort
+    : "created_at_desc";
 
   // SUPER_ADMIN voit tous les billets, ADMIN voit uniquement les siens
   const isSuperAdmin = user.role === "SUPER_ADMIN";
@@ -25,7 +29,7 @@ export default async function TicketsPage() {
   const [tickets, quotaUsed] = await Promise.all([
     db.ticket.findMany({
       where: isSuperAdmin ? {} : { createdById: user.id },
-      orderBy: { createdAt: "desc" },
+      orderBy: [{ createdAt: sort === "created_at_asc" ? "asc" : "desc" }, { id: "asc" }],
       include: {
         createdBy: { select: { fullName: true } },
         checkIn: { select: { checkedInAt: true } },
@@ -33,6 +37,10 @@ export default async function TicketsPage() {
     }),
     user.quota !== null ? getQuotaUsedBy(user.id) : Promise.resolve(0),
   ]);
+
+  if (sort === "az") {
+    tickets.sort((a, b) => a.guestName.localeCompare(b.guestName, "fr", { sensitivity: "base", numeric: true }) || a.id.localeCompare(b.id));
+  }
 
   const quotaRemaining = user.quota !== null ? user.quota - quotaUsed : null;
 
@@ -57,6 +65,24 @@ export default async function TicketsPage() {
           Nouveau billet
         </Link>
       </div>
+
+      <nav aria-label="Trier les billets" className="flex flex-wrap items-center gap-2">
+        <span className="mr-2 text-sm text-cocoa-light">Trier par :</span>
+        {[
+          { value: "az", label: "Nom A–Z" },
+          { value: "created_at_desc", label: "Plus récents" },
+          { value: "created_at_asc", label: "Plus anciens" },
+        ].map(option => (
+          <Link
+            key={option.value}
+            href={`/admin/tickets?sort=${option.value}`}
+            aria-current={sort === option.value ? "page" : undefined}
+            className={`rounded-full border px-4 py-2 text-sm transition-colors ${sort === option.value ? "border-cocoa bg-cocoa text-ivory" : "border-cocoa/20 bg-white text-cocoa hover:border-gold"}`}
+          >
+            {option.label}
+          </Link>
+        ))}
+      </nav>
 
       {tickets.length === 0 ? (
         <p className="text-sm font-light text-cocoa-light">
