@@ -5,6 +5,8 @@ import { db } from "@/server/db";
 import { getQuotaUsedBy } from "@/server/queries/stats";
 import { deleteTicket, reactivateTicket } from "@/features/tickets/actions";
 import { TicketStatusForm } from "@/features/tickets/ticket-status-form";
+import { ShareInvitationButton } from "@/components/admin/share-invitation-button";
+import { wedding } from "@/config/wedding";
 
 export const metadata: Metadata = {
   title: "Mes billets",
@@ -146,6 +148,14 @@ export default async function TicketsPage({ searchParams }: PageProps<"/admin/ti
                         >
                           Invitation
                         </Link>
+                        {ticket.status !== "CANCELLED" && (
+                          <ShareInvitationButton
+                            guestCount={ticket.guestCount}
+                            reference={ticket.reference}
+                            guestName={ticket.guestName}
+                            url={`${wedding.meta.siteUrl.replace(/\/$/, "")}/invitation/${ticket.token}`}
+                          />
+                        )}
                         {canModify && ticket.status === "ACTIVE" && (
                           <>
                             <Link
