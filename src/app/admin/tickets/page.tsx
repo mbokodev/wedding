@@ -133,8 +133,8 @@ export default async function TicketsPage({ searchParams }: PageProps<"/admin/ti
           <table className="w-full min-w-[640px] text-left text-sm">
             <thead>
               <tr className="border-b border-cocoa/10 text-[11px] uppercase tracking-[0.18em] text-cocoa-light">
-                <th className="px-5 py-4 font-medium">Référence</th>
                 <th className="px-5 py-4 font-medium">Invité</th>
+                <th className="px-5 py-4 font-medium">Lien avec l’invité</th>
                 <th className="px-5 py-4 font-medium">Personnes</th>
                 {isSuperAdmin && (
                   <th className="px-5 py-4 font-medium">Créé par</th>
@@ -155,10 +155,10 @@ export default async function TicketsPage({ searchParams }: PageProps<"/admin/ti
                     key={ticket.id}
                     className="border-b border-cocoa/5 last:border-0"
                   >
-                    <td className="px-5 py-4 font-mono text-xs text-cocoa-light">
-                      {ticket.reference}
-                    </td>
                     <td className="px-5 py-4 text-cocoa">{ticket.guestName}</td>
+                    <td className="px-5 py-4 text-cocoa-light [overflow-wrap:anywhere]">
+                      {ticket.relationship?.trim() || "Non renseigné"}
+                    </td>
                     <td className="px-5 py-4 tabular-nums text-cocoa-light">
                       {ticket.guestCount}
                     </td>
