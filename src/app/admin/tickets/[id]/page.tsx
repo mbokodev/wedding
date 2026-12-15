@@ -23,6 +23,7 @@ export default async function EditTicketPage({
       id: true,
       reference: true,
       guestName: true,
+      relationship: true,
       guestCount: true,
       status: true,
       createdById: true,
@@ -79,6 +80,7 @@ export default async function EditTicketPage({
         quotaRemaining={quotaRemaining}
         defaults={{
           guestName: ticket.guestName,
+          relationship: ticket.relationship ?? "",
           guestCount: String(ticket.guestCount),
         }}
       />

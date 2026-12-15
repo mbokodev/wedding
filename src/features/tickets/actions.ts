@@ -36,6 +36,8 @@ function formValues(formData: FormData) {
   return {
     guestName: formData.get("guestName"),
     guestCount: formData.get("guestCount"),
+    relationship: formData.get("relationship") ?? undefined,
+    ticketType: formData.get("ticketType"),
   };
 }
 
@@ -46,12 +48,12 @@ export async function createTicket(
 ): Promise<TicketActionState> {
   const user = await requireUserOrThrow(["SUPER_ADMIN", "ADMIN", "USER"]);
 
-  const parsed = createTicketSchema.safeParse({ guestName: formData.get("guestName"), ticketType: formData.get("ticketType") });
+  const parsed = createTicketSchema.safeParse(formValues(formData));
   if (!parsed.success) {
     return { error: parsed.error.issues[0]?.message ?? "Formulaire invalide." };
   }
 
-  const { guestName, guestCount } = parsed.data;
+  const { guestCount } = parsed.data;
 
   const result = await quotaTransaction(async db => {
     // Vérification du quota (SUPER_ADMIN = illimité)
@@ -75,8 +77,7 @@ export async function createTicket(
     await db.ticket.create({
       data: {
         reference,
-        guestName,
-        guestCount,
+        ...parsed.data,
         token,
         createdById: user.id,
       },
@@ -104,7 +105,7 @@ export async function updateTicket(
     return { error: parsed.error.issues[0]?.message ?? "Formulaire invalide." };
   }
 
-  const { guestName, guestCount } = parsed.data;
+  const { guestCount } = parsed.data;
 
   const result = await quotaTransaction(async db => {
     const ticket = await db.ticket.findUnique({
@@ -152,7 +153,7 @@ export async function updateTicket(
 
     await db.ticket.update({
       where: { id: ticketId },
-      data: { guestName, guestCount },
+      data: parsed.data,
     });
 
     return { error: null };

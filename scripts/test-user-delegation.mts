@@ -55,7 +55,7 @@ try {
  await post('/admin/users/new',cookie,html,values('forbidden','1'));
  assert.equal(await db.user.count({where:{fullName:prefix+'forbidden'}}),0);
  const ticketsHtml=await (await get('/admin/tickets/new',cookie)).text();
- for(let i=0;i<2;i++) {res=await post('/admin/tickets/new',cookie,ticketsHtml,{guestName:prefix+'guest'+i,ticketType:'couple'});assert.equal(res.status,303);}
+ for(let i=0;i<2;i++) {res=await post('/admin/tickets/new',cookie,ticketsHtml,{guestName:prefix+'guest'+i,ticketType:'couple',relationship:' Frère '});assert.equal(res.status,303);}
  await post('/admin/tickets/new',cookie,ticketsHtml,{guestName:prefix+'overflowguest',ticketType:'simple'});
  assert.equal(await db.ticket.count({where:{createdById:child.id}}),2);
  const ticket=await db.ticket.findFirstOrThrow({where:{createdById:child.id}});
@@ -84,6 +84,15 @@ try {
  // A USER cannot call a ticket modification action taken from a super admin form.
  const superadmin=await fixture('SUPER_ADMIN',null);
  const ticketEdit=await (await get(`/admin/tickets/${ticket.id}`,superadmin.cookie)).text();
+ assert.equal(ticket.relationship,'Frère');
+ assert(ticketEdit.includes('value="Frère"'));
+ for (const relationship of ['Ami de la famille', '']) {
+  const path = `/admin/tickets/${ticket.id}`;
+  const edit = await (await get(path,superadmin.cookie)).text();
+  const response = await post(path,superadmin.cookie,edit,{guestName:ticket.guestName,guestCount:'2',relationship});
+  assert.equal(response.status,303);
+  assert.equal((await db.ticket.findUniqueOrThrow({where:{id:ticket.id}})).relationship,relationship || null);
+ }
  await post(`/admin/tickets/${ticket.id}`,cookie,ticketEdit,{guestName:'Forbidden change',guestCount:'1'});
  assert.equal((await db.ticket.findUniqueOrThrow({where:{id:ticket.id}})).guestCount,2);
  // Delete own ticket, reject deletion after scan, and hide the button.

@@ -10,6 +10,7 @@ export const ticketSchema = z.object({
     .trim()
     .min(2, "Le nom doit contenir au moins 2 caractères")
     .max(120, "Nom trop long"),
+  relationship: z.string().trim().max(100, "Le lien avec l’invité est limité à 100 caractères.").transform(value => value || null).optional(),
   guestCount: z.coerce
     .number({ message: "Nombre invalide" })
     .int("Le nombre doit être un entier")
@@ -22,5 +23,6 @@ export type TicketFormValues = z.infer<typeof ticketSchema>;
 /** À la création, le nombre de places est calculé exclusivement côté serveur. */
 export const createTicketSchema = z.object({
   guestName: ticketSchema.shape.guestName,
+  relationship: ticketSchema.shape.relationship,
   ticketType: z.enum(["simple", "couple"], { message: "Choisissez un billet simple ou couple." }),
-}).transform(({ guestName, ticketType }) => ({ guestName, guestCount: ticketType === "couple" ? 2 : 1 }));
+}).transform(({ ticketType, ...guest }) => ({ ...guest, guestCount: ticketType === "couple" ? 2 : 1 }));

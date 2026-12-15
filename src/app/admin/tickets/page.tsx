@@ -6,6 +6,7 @@ import { getQuotaUsedBy } from "@/server/queries/stats";
 import { deleteTicket, reactivateTicket } from "@/features/tickets/actions";
 import { TicketStatusForm } from "@/features/tickets/ticket-status-form";
 import { ShareInvitationButton } from "@/components/admin/share-invitation-button";
+import { ExportGuestList } from "@/features/tickets/export-guest-list";
 import { wedding } from "@/config/wedding";
 
 export const metadata: Metadata = {
@@ -20,7 +21,8 @@ const STATUS_LABELS: Record<string, { label: string; className: string }> = {
 
 export default async function TicketsPage({ searchParams }: PageProps<"/admin/tickets">) {
   const user = await requireUser(["SUPER_ADMIN", "ADMIN", "USER"]);
-  const requestedSort = (await searchParams).sort;
+  const { sort: requestedSort, q } = await searchParams;
+  const query = typeof q === "string" ? q.trim().slice(0, 120) : "";
   const sort = requestedSort === "az" || requestedSort === "created_at_asc"
     ? requestedSort
     : "created_at_desc";
@@ -30,7 +32,10 @@ export default async function TicketsPage({ searchParams }: PageProps<"/admin/ti
 
   const [tickets, quotaUsed] = await Promise.all([
     db.ticket.findMany({
-      where: isSuperAdmin ? {} : { createdById: user.id },
+      where: {
+        ...(isSuperAdmin ? {} : { createdById: user.id }),
+        guestName: query ? { contains: query.replace(/[\\%_]/g, "\\$&"), mode: "insensitive" } : undefined,
+      },
       orderBy: [{ createdAt: sort === "created_at_asc" ? "asc" : "desc" }, { id: "asc" }],
       include: {
         createdBy: { select: { fullName: true } },
@@ -60,13 +65,46 @@ export default async function TicketsPage({ searchParams }: PageProps<"/admin/ti
             </p>
           )}
         </div>
+        <div className="flex flex-wrap items-center gap-3">
+          {user.role !== "USER" && tickets.length > 0 && (
+            <ExportGuestList key={query} query={query} rows={tickets.map(ticket => ({
+              guestName: ticket.guestName,
+              relationship: ticket.relationship,
+              guestCount: ticket.guestCount,
+              reference: ticket.reference,
+              status: ticket.status,
+              creator: ticket.createdBy.fullName,
+              creatorId: ticket.createdById,
+            }))} />
+          )}
         <Link
           href="/admin/tickets/new"
           className="bg-cocoa px-6 py-3 text-xs uppercase tracking-[0.25em] text-ivory transition-colors hover:bg-night"
         >
           Nouveau billet
         </Link>
+        </div>
       </div>
+
+      <form role="search" action="/admin/tickets" method="get" className="flex flex-wrap items-center gap-3">
+        <input type="hidden" name="sort" value={sort} />
+        <input
+          key={query}
+          type="search"
+          name="q"
+          aria-label="Nom de l’invité ou du couple"
+          placeholder="Nom de l’invité ou du couple"
+          defaultValue={query}
+          maxLength={120}
+          className="min-w-0 flex-auto rounded-lg border border-cocoa/20 bg-white px-4 py-3 text-base text-cocoa focus:border-gold sm:max-w-md"
+        />
+        <button type="submit" className="admin-primary">Rechercher</button>
+        {query && (
+          <Link href={{ pathname: "/admin/tickets", query: { sort } }} className="text-sm text-cocoa underline underline-offset-4">
+            Effacer la recherche
+          </Link>
+        )}
+      </form>
 
       <nav aria-label="Trier les billets" className="flex flex-wrap items-center gap-2">
         <span className="mr-2 text-sm text-cocoa-light">Trier par :</span>
@@ -77,7 +115,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/admin/ti
         ].map(option => (
           <Link
             key={option.value}
-            href={`/admin/tickets?sort=${option.value}`}
+            href={{ pathname: "/admin/tickets", query: { sort: option.value, ...(query && { q: query }) } }}
             aria-current={sort === option.value ? "page" : undefined}
             className={`rounded-full border px-4 py-2 text-sm transition-colors ${sort === option.value ? "border-cocoa bg-cocoa text-ivory" : "border-cocoa/20 bg-white text-cocoa hover:border-gold"}`}
           >
@@ -88,7 +126,7 @@ export default async function TicketsPage({ searchParams }: PageProps<"/admin/ti
 
       {tickets.length === 0 ? (
         <p className="text-sm font-light text-cocoa-light">
-          Aucun billet pour le moment.
+          {query ? <>Aucun billet trouvé pour « {query} ».</> : "Aucun billet pour le moment."}
         </p>
       ) : (
         <div className="overflow-x-auto border border-cocoa/10 bg-white">

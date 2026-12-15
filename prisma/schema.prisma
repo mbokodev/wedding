@@ -82,6 +82,7 @@ model Ticket {
   /// Référence lisible, ex: INV-000125 (séquence Postgres dédiée)
   reference  String       @unique
   guestName  String
+  relationship String? @db.VarChar(100)
   /// Nombre de personnes couvertes par ce billet (>= 1)
   guestCount Int
   /// Token opaque non devinable, présent dans l'URL publique et le QR code

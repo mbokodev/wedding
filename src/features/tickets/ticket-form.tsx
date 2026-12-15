@@ -13,6 +13,7 @@ const labelClass = "block text-xs uppercase tracking-[0.2em] text-cocoa-light";
 
 export type TicketFormDefaults = {
   guestName: string;
+  relationship?: string;
   guestCount: string;
 };
 
@@ -62,6 +63,27 @@ export function TicketForm({
           placeholder={mode === "create" && ticketType === "couple" ? "Ex : Nampa" : "Ex : Cédric Nampa"}
           className={inputClass}
         />
+      </div>
+
+      <div>
+        <label htmlFor="relationship" className={labelClass}>
+          Lien avec l’invité (facultatif)
+        </label>
+        <input
+          id="relationship"
+          name="relationship"
+          list="relationship-options"
+          maxLength={100}
+          defaultValue={defaults.relationship ?? ""}
+          placeholder="Ex. Ami, frère, collègue…"
+          className={inputClass}
+        />
+        <datalist id="relationship-options">
+          {["Ami", "Amie", "Amis", "Frère", "Sœur", "Cousin", "Cousine", "Oncle", "Tante", "Collègue", "Voisin", "Voisine"].map(label => (
+            <option key={label} value={label} />
+          ))}
+        </datalist>
+        <p className="mt-2 text-xs text-cocoa-light">Ce renseignement ne figure pas sur l’invitation.</p>
       </div>
 
       <div>
